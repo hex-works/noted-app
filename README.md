@@ -34,6 +34,8 @@ Our plan for what comes next is in [docs/milestone-2.0.md](docs/milestone-2.0.md
 
 ## How to Run, Test, and Check Coverage
 
+Hosted database initialization and repeat-run checks: [Database setup guide](docs/database-deploy.md).
+
 ### Setup
 
 You need Python 3.12 or newer.
