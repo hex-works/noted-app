@@ -86,11 +86,63 @@ def test_empty_staff_failure_still_shows_hint(app, monkeypatch):
 
 
 def test_new_piece_shows_empty_staff_after_create(logged_in_client):
+    """NTT-128: a new piece renders its actual settings without notes."""
+    import xml.etree.ElementTree as ET
+    from models import Composition, db
+
     response = logged_in_client.post("/compositions/new", data={
-        "title": "Fresh piece", "key_signature": "G major", "time_signature": "3/4", "tempo": "90"})
+        "title": "Fresh piece", "key_signature": "G major",
+        "time_signature": "3/4", "tempo": "90",
+    })
     assert response.status_code == 302
 
-    html = logged_in_client.get(response.headers["Location"]).get_data(as_text=True)
+    response = logged_in_client.get(response.headers["Location"])
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
     area = staff_area(html)
     assert "staff-svg-empty" in area
     assert "No notes yet." in area
+    assert "Couldn't draw" not in html
+    assert 'class="note-list"' not in area
+
+    saved = db.session.execute(
+        db.select(Composition).where(Composition.title == "Fresh piece")
+    ).scalar_one()
+    assert saved.notes == []
+    assert saved.key_signature == "G major"
+    assert saved.time_signature == "3/4"
+
+    # Include the outer closing tag: Verovio can nest SVG elements.
+    start = area.index("<svg")
+    end = area.rindex("</svg>") + len("</svg>")
+    root = ET.fromstring(area[start:end])
+
+    def groups(class_name):
+        return [
+            element for element in root.iter()
+            if class_name in element.get("class", "").split()
+        ]
+
+    def glyphs(element):
+        # Ignore Verovio's random suffix; keep the music glyph identifier.
+        return [
+            child.get("{http://www.w3.org/1999/xlink}href", "").split("-")[0]
+            for child in element.iter()
+            if child.tag.rsplit("}", 1)[-1] == "use"
+        ]
+
+    assert groups("staff")
+    assert not any(groups(name) for name in ("note", "rest", "mRest"))
+
+    clefs = groups("clef")
+    assert len(clefs) == 1
+    assert glyphs(clefs[0]) == ["#E050"]  # Treble clef.
+
+    keys = groups("keySig")
+    assert len(keys) == 1
+    assert len(groups("keyAccid")) == 1
+    assert glyphs(keys[0]) == ["#E262"]  # G major: one sharp.
+
+    meters = groups("meterSig")
+    assert len(meters) == 1
+    assert glyphs(meters[0]) == ["#E083", "#E084"]  # 3 over 4.
