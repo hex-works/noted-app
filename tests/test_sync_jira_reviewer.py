@@ -76,4 +76,4 @@ def test_run_does_nothing_when_jira_reviewer_empty():
 def test_mapping_file_is_valid_and_covers_team():
     data = json.loads(Path(USERS_FILE).read_text())
     logins = {v for k, v in data.items() if not k.startswith("_")}
-    assert {"dabalus", "AaronXu2026", "bjkf908-bit", "Ry-Mill66", "VShahidzadeh"} <= logins
+    assert {"dabalus", "AaronXu2026", "bjkf908-bit", "VShahidzadeh"} <= logins

@@ -1,8 +1,11 @@
-# Noted! (Team Hinton)
+# Noted!
 
-IST 303: Intro to Software Development, Fall 2026, Claremont Graduate University
+- **Live app:** https://noted-app-we9l.onrender.com (free plan: the first visit after 15 quiet minutes takes about a minute to wake up)
+- **Repo:** https://github.com/hex-works/noted-app
 
 Noted! is a Flask web app for writing music one note at a time. You start a piece, pick the key, time signature, and tempo, then add notes and rests, and the app draws it as sheet music. Pieces are saved to your account so you can come back to them later. More detail is in our [proposal](proposal/proposal.md).
+
+Noted! started as our IST 303 (Intro to Software Development, Fall 2026, Claremont Graduate University) project as Team Hinton. After the class ended, four of us kept building it under hex-works. Parts A to C below are the class record and are kept as they were.
 
 ## Team Members
 
@@ -14,7 +17,7 @@ Noted! is a Flask web app for writing music one note at a time. You start a piec
 | BG | Beijia Gu |
 | RM | Ryan Miller |
 
-Daniel, Varuzhan, Yalei, and Beijia each have about 10 hours a week for this project. Ryan had about 5 hours a week in Part A and has had 10 since Oct 19.
+Daniel, Varuzhan, Yalei, and Beijia each have about 10 hours a week for this project. Ryan was on the team for the class (Parts A to C) and is not part of hex-works.
 
 ## Project Schedule
 
@@ -29,18 +32,21 @@ Daniel, Varuzhan, Yalei, and Beijia each have about 10 hours a week for this pro
 | Iteration 1 (Sprint 1) | Tue Oct 6 – Wed Oct 21, 2026 | 16 days |
 | Iteration 2 (Sprint 2) | Thu Oct 22 – Wed Nov 11, 2026 | 3 weeks |
 | Milestone 1.0 demo | Thu Nov 12, 2026 | |
+| Sprint 3 (hex-works) | Mon Nov 17 – Mon Dec 15, 2026 | 4 weeks |
 
 Our plan for what comes next is in [docs/milestone-2.0.md](docs/milestone-2.0.md).
 
 ## How to Run, Test, and Check Coverage
+
+Hosted database initialization and repeat-run checks: [Database setup guide](docs/database-deploy.md).
 
 ### Setup
 
 You need Python 3.12 or newer.
 
 ```bash
-git clone https://github.com/team-hinton-ist303/ist-303-team-hinton.git
-cd ist-303-team-hinton
+git clone https://github.com/hex-works/noted-app.git
+cd noted-app
 python3 -m venv ~/.venvs/noted
 source ~/.venvs/noted/bin/activate      # Windows: %USERPROFILE%\.venvs\noted\Scripts\activate
 pip install -r requirements.txt
@@ -48,7 +54,7 @@ flask --app app init-db
 flask --app app seed-demo               # optional demo account
 ```
 
-We keep the venv outside the project folder because the repo lives in Dropbox for some of us.
+We keep the venv outside the project folder so it never ends up in Git or a synced folder.
 
 ### Run the app
 
@@ -73,7 +79,7 @@ pytest --cov=. --cov-report=term-missing
 
 For an HTML report, use `--cov-report=html` and open `htmlcov/index.html`.
 
-As of Nov 8 we have 496 tests and 98% coverage of the app code.
+As of Nov 26 we have 574 tests and 99% coverage of the app code.
 
 ### After pulling
 
@@ -86,6 +92,95 @@ pytest
 ```
 
 `init-db` only creates new tables. If a PR adds a column to an existing table, it comes with an upgrade command like `upgrade-library-db`, and the PR description says so.
+
+### Run locally with PostgreSQL (optional)
+
+SQLite remains the default when `DATABASE_URL` is unset.
+Install and start PostgreSQL locally, then activate the project virtual environment.
+On macOS with Postgres.app 17, add its tools to this terminal:
+
+```bash
+export PATH="/Applications/Postgres.app/Contents/Versions/17/bin:$PATH"
+```
+
+From the project directory, run:
+
+```bash
+python -m pip install -r requirements.txt
+createdb noted_local
+export DATABASE_URL="postgresql+psycopg://localhost/noted_local"
+flask --app app init-db
+flask --app app upgrade-library-db
+flask --app app seed-demo
+flask --app app run --port 5001
+```
+
+Create `noted_local` only once. This URL uses your operating-system username;
+configure credentials if your local server requires them. Keep credentials out of Git.
+Both postgres and postgresql URL schemes automatically select the Psycopg 3 driver.
+The upgrade command supports SQLite and PostgreSQL and can be repeated.
+`seed-demo` resets the demo account's pieces; use it only for development.
+
+To return to SQLite, run:
+
+```bash
+unset DATABASE_URL
+```
+
+The tests continue using isolated SQLite databases:
+
+```bash
+python -m pytest -q
+```
+
+### Production settings
+
+On the live server, set these environment variables:
+
+| Variable | Value |
+|---|---|
+| `APP_ENV` | `production` |
+| `SECRET_KEY` | A long random string, kept private (e.g. from `python -c "import secrets; print(secrets.token_hex(32))"`) |
+| `DATABASE_URL` | The host's Postgres URL |
+
+With `APP_ENV=production`, the app refuses to start without a real `SECRET_KEY`, turns debug off, and sends cookies over HTTPS only.
+
+Render ends HTTPS at one proxy in front of the app and sets `X-Forwarded-Proto: https` (per Render support). The app trusts only that header, from one hop, so the URLs it builds use `https`. It ignores `X-Forwarded-For` and `X-Forwarded-Host`: nothing in the app uses them, and Render passes on client-supplied `X-Forwarded-For` values, so they can't be trusted. If we move to a host with more than one proxy in front of the app, update `ProxyFix` in `app.py`.
+
+Start it with gunicorn instead of `flask run`:
+
+```bash
+gunicorn "app:create_app()"
+```
+
+Local development and the tests don't set `APP_ENV`, so they work as before.
+
+### Deploying
+
+The live app runs on two free services:
+
+| Part | Service | Where |
+|---|---|---|
+| Web app | [Render](https://render.com) free web service `noted-app` | Oregon |
+| Database | [Neon](https://neon.tech) free Postgres, project `noted-app`, branch `production`, database `noted` | AWS us-west-2 |
+
+We picked them because both have free plans, Render deploys straight from GitHub, and the two sit in the same region so database calls stay fast.
+
+How it works:
+
+- Render redeploys automatically every time a PR is merged into `main`.
+- Build command: `pip install -r requirements.txt`. Start command: `gunicorn "app:create_app()"`.
+- Render environment variables: `APP_ENV`, `SECRET_KEY`, `DATABASE_URL` (Neon's pooled connection string) and `PYTHON_VERSION=3.12.7`. They are set in the Render dashboard only. Never put them in Git, the README, or chat.
+- The free web service sleeps after 15 minutes with no visitors, so the next visit takes about a minute.
+
+When a PR adds a table or column, run the matching command against Neon once from your own computer after it merges. Put the Neon connection string in `DATABASE_URL` in that terminal only:
+
+```bash
+export DATABASE_URL='<Neon connection string>'
+flask --app app init-db
+flask --app app upgrade-library-db
+unset DATABASE_URL
+```
 
 ---
 
@@ -1026,55 +1121,3 @@ The three most important things we learned about software development, agreed at
 2. **Review PRs quickly and communicate clearly.** Our biggest delays came from PRs waiting days for review, and from branches that went out of date and conflicted. When #41 was merged with a teammate's change request still open, the fix had to come later in its own PR (#61). Small PRs, quick reviews and clear "depends on" notes keep the whole team moving.
 
 3. **Testing makes teamwork more reliable.** With five people changing the same app, tests let us change code without breaking each other's work. Daniel's US-09 test caught a missing tempo error message before it shipped, and the GitHub Action now runs all 555 tests on every PR.
-
-## Running locally with PostgreSQL
-
-SQLite remains the default when DATABASE_URL is unset.
-Install and start PostgreSQL locally, then activate the project virtual environment.
-On macOS with Postgres.app 17, add its tools to this terminal:
-
-    export PATH="/Applications/Postgres.app/Contents/Versions/17/bin:$PATH"
-
-From the project directory, run:
-
-    python -m pip install -r requirements.txt
-    createdb noted_local
-    export DATABASE_URL="postgresql+psycopg://localhost/noted_local"
-    flask --app app init-db
-    flask --app app upgrade-library-db
-    flask --app app seed-demo
-    flask --app app run --port 5001
-
-Create noted_local only once. This URL uses your operating-system username;
-configure credentials if your local server requires them. Keep credentials out of Git.
-Both postgres and postgresql URL schemes automatically select the Psycopg 3 driver.
-The upgrade command supports SQLite and PostgreSQL and can be repeated.
-seed-demo resets the demo account's pieces; use it only for development.
-
-To return to SQLite, run:
-
-    unset DATABASE_URL
-
-The tests continue using isolated SQLite databases:
-
-    python -m pytest -q
-
-## Production settings
-
-On the live server, set these environment variables:
-
-| Variable | Value |
-|---|---|
-| `APP_ENV` | `production` |
-| `SECRET_KEY` | A long random string, kept private (e.g. from `python -c "import secrets; print(secrets.token_hex(32))"`) |
-| `DATABASE_URL` | The host's Postgres URL |
-
-With `APP_ENV=production`, the app refuses to start without a real `SECRET_KEY`, turns debug off, and sends cookies over HTTPS only.
-
-Render ends HTTPS at one proxy in front of the app and sets `X-Forwarded-Proto: https` (per Render support). The app trusts only that header, from one hop, so the URLs it builds use `https`. It ignores `X-Forwarded-For` and `X-Forwarded-Host`: nothing in the app uses them, and Render passes on client-supplied `X-Forwarded-For` values, so they can't be trusted. If we move to a host with more than one proxy in front of the app, update `ProxyFix` in `app.py`.
-
-Start it with gunicorn instead of `flask run`:
-
-    gunicorn "app:create_app()"
-
-Local development and the tests don't set `APP_ENV`, so they work as before.
