@@ -38,14 +38,13 @@ For each one: what's left, any blocker, and whether it will make its due date.
 
 ## Notes
 
--
+- No status changes from what's listed above. No new blockers were raised.
+- The meeting wasn't recorded.
 
 ## Decisions
 
--
+- None.
 
 ## Action items
 
-| Who | What | By |
-|---|---|---|
-| | | |
+- None new. Open tasks continue as listed in section 2.
