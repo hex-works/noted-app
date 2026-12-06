@@ -171,14 +171,7 @@ How it works:
 - Render environment variables: `APP_ENV`, `SECRET_KEY`, `DATABASE_URL` (Neon's pooled connection string) and `PYTHON_VERSION=3.12.7`. They are set in the Render dashboard only. Never put them in Git, the README, or chat.
 - The free web service sleeps after 15 minutes with no visitors, so the next visit takes about a minute.
 
-When a PR adds a table or column, run the matching command against Neon once from your own computer after it merges. Put the Neon connection string in `DATABASE_URL` in that terminal only:
-
-```bash
-export DATABASE_URL='<Neon connection string>'
-flask --app app init-db
-flask --app app upgrade-library-db
-unset DATABASE_URL
-```
+Setting up the Neon database is a one-time manual step, not part of each Render deploy. When a PR adds a table or column, run the matching command against Neon once from your own computer after it merges. The [database setup guide](docs/database-deploy.md) has the steps, including how to enter the connection string without it showing on screen or in shell history.
 
 ---
 
