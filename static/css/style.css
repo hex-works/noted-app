@@ -363,3 +363,111 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 calc(var(--space) * .75); }
 
 /* NTT-55: under the real empty staff, the hint doesn't need the drawn lines */
 .staff-svg-empty + .staff-empty { min-height: 0; background: none; }
+/* NTT-125: Mobile layout and touch-friendly controls */
+@media (max-width: 600px) {
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  main.container {
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+  }
+
+  .nav {
+    gap: .5rem;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+  }
+
+  .nav-links {
+    flex-wrap: wrap;
+    gap: .5rem;
+    min-width: 0;
+  }
+
+  .nav-account {
+    margin-left: 0;
+  }
+
+  .card,
+  .form {
+    padding: 1rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .editor,
+  .staff-area,
+  .note-form {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .editor-header > div {
+    min-width: 0;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .staff-svg {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .staff-svg:not(.staff-svg-empty) > svg {
+    max-width: none;
+    min-width: 600px;
+  }
+
+  .choice-group {
+    min-width: 0;
+    gap: .5rem;
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .btn,
+  .rest-toggle {
+    min-height: 44px;
+  }
+
+  .note-form-actions,
+  .form-actions {
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+
+  .note-preview {
+    width: 100%;
+  }
+
+  .note-chip {
+    padding: 0;
+  }
+
+  .note-chip-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .25rem .6rem;
+  }
+
+  input[type="search"] {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    font: inherit;
+    margin-bottom: .5rem;
+  }
+}
