@@ -38,6 +38,7 @@ class Composition(db.Model):
     )
     key_signature = db.Column(db.String(20), nullable=False)
     time_signature = db.Column(db.String(8), nullable=False)
+    clef = db.Column(db.String(10), nullable=False, default="treble", server_default="treble")
     tempo = db.Column(db.Integer, nullable=False)
 
     owner = db.relationship(
