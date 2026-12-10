@@ -1,13 +1,22 @@
 
 
-from music21 import key, meter, note as music_note
+from music21 import clef, key, meter, note as music_note
 from music21 import pitch, stream, tempo
 
 
 
 def composition_to_stream(composition):
     melody = stream.Stream()
+    # Use the clef selected for this composition
+    clef_classes = {
+        "treble": clef.TrebleClef,
+        "bass": clef.BassClef,
+        "alto": clef.AltoClef,
+        "tenor": clef.TenorClef,
+    }
 
+    clef_name = getattr(composition, "clef", "treble") or "treble"
+    melody.insert(0, clef_classes.get(clef_name, clef.TrebleClef)())
     # Add key signature
     key_name = getattr(composition, "key_signature", None)
     current_key = None

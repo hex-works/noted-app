@@ -79,7 +79,7 @@ def register_db_commands(app):
     app.cli.add_command(init_db_command)
     app.cli.add_command(seed_demo_command)
     app.cli.add_command(upgrade_library_db_command)
-
+    app.cli.add_command(upgrade_clef_db_command)    
 
 @click.command("upgrade-library-db")
 @with_appcontext
@@ -110,3 +110,35 @@ def upgrade_library_db_command():
         ))
 
     click.echo("Library timestamp added; existing compositions preserved.")
+
+
+@click.command("upgrade-clef-db")
+@with_appcontext
+def upgrade_clef_db_command():
+    """Add the clef column to existing databases."""
+    from sqlalchemy import inspect, text
+    from models import db
+
+    if db.engine.dialect.name not in {"sqlite", "postgresql"}:
+        raise click.ClickException(
+            "This upgrade supports SQLite and PostgreSQL only."
+        )
+
+    with db.engine.begin() as connection:
+        inspector = inspect(connection)
+
+        if not inspector.has_table("compositions"):
+            raise click.ClickException("Run init-db first.")
+
+        columns = inspector.get_columns("compositions")
+
+        if any(column["name"] == "clef" for column in columns):
+            click.echo("Clef column already exists.")
+            return
+
+        connection.execute(text(
+            "ALTER TABLE compositions "
+            "ADD COLUMN clef VARCHAR(10) NOT NULL DEFAULT 'treble'"
+        ))
+
+    click.echo("Clef column added; existing compositions preserved.")
