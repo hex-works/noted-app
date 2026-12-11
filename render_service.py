@@ -93,17 +93,37 @@ def empty_staff_svg(composition):
     settings = composition_to_stream(composition)  # no notes: only key, time and tempo
     settings.insert(0, clef.TrebleClef())
 
-    # Put the settings in one bar. A bare stream with no notes has nothing to export.
+    return render_stream(empty_measure(settings))
+
+
+def empty_measure(settings):
+    """Wrap the score settings in a measure so an empty piece can be exported."""
     bar = stream.Measure(number=1)
     for item in list(settings.getElementsByOffset(0)):
         bar.insert(0, item)
+    return stream.Part([bar])
 
-    return render_stream(stream.Part([bar]))
+
+def composition_pdf_pages(composition):
+    """Render every page of a composition for PDF export."""
+    music = composition_to_stream(composition)
+    music.insert(0, clef.TrebleClef())
+    if not list(music.notesAndRests):
+        music = empty_measure(music)
+    toolkit, note_lookup = load_score(music, {"adjustPageHeight": True})
+    count = toolkit.getPageCount()
+    if count < 1:
+        raise ValueError("Could not generate score pages")
+    return [render_page(toolkit, number, note_lookup) for number in range(1, count + 1)]
 
 
 def render_stream(music):
-    """Draw a music21 Stream as SVG with Verovio."""
+    """Draw the first page of a music21 Stream as SVG with Verovio."""
+    toolkit, note_lookup = load_score(music)
+    return render_page(toolkit, 1, note_lookup)
 
+
+def load_score(music, options=None):
     # Step 3: Export the Stream as MusicXML
     musicxml = GeneralObjectExporter(music).parse().decode("utf-8")
     musicxml, note_lookup = prepare_note_ids(musicxml)
@@ -111,13 +131,16 @@ def render_stream(music):
     # Step 4: Load MusicXML into Verovio
     toolkit = verovio.toolkit(False)
     toolkit.setResourcePath(VEROVIO_RESOURCES)
-    toolkit.setOptions({"inputFrom": "xml", **DISPLAY_OPTIONS})
+    toolkit.setOptions({"inputFrom": "xml", **DISPLAY_OPTIONS, **(options or {})})
 
     if not toolkit.loadData(musicxml):
         raise ValueError("Could not load MusicXML into Verovio")
 
-    # Step 5: Render the first page as SVG
-    svg = toolkit.renderToSVG(1)
+    return toolkit, note_lookup
+
+
+def render_page(toolkit, number, note_lookup):
+    svg = toolkit.renderToSVG(number)
 
     if not svg or "<svg" not in svg:
         raise ValueError("Could not generate SVG")

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 from werkzeug.routing import BuildError
 
@@ -576,3 +576,26 @@ def delete_composition(composition_id):
     db.session.commit()
     flash("Piece deleted", "success")
     return redirect(url_for("library.index"))
+
+
+@bp.get("/<int:composition_id>/export.pdf")
+@login_required
+def export_pdf(composition_id):
+    """Download a PDF of a piece owned by the signed-in user."""
+    from pdf_export import build_score_pdf
+
+    composition = get_owned_composition(composition_id)
+    try:
+        pdf = build_score_pdf(composition)
+    except Exception:
+        current_app.logger.exception("PDF export failed for composition %s", composition_id)
+        abort(503, description="Could not export the sheet music. Please try again.")
+
+    response = send_file(
+        pdf,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=f"noted-{composition.id}.pdf",
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
