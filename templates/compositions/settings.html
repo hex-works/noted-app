@@ -43,7 +43,20 @@
       {% endfor %}
       {% if errors.time_signature %}<p class="field-error">{{ errors.time_signature }}</p>{% endif %}
     </fieldset>
-
+<div class="form-field">
+  <label for="clef">Clef</label>
+  <select id="clef" name="clef">
+    {% for clef in ["treble", "bass", "alto", "tenor"] %}
+    <option value="{{ clef }}"
+      {% if clef == (values.clef|default("treble", true)) %}selected{% endif %}>
+      {{ clef|capitalize }}
+    </option>
+    {% endfor %}
+  </select>
+  {% if errors.clef %}
+    <p class="field-error">{{ errors.clef }}</p>
+  {% endif %}
+</div>
     <div class="form-field{% if errors.tempo %} has-error{% endif %}">
       <label for="tempo">Tempo <span class="field-hint">(beats per minute, {{ tempo_min }}–{{ tempo_max }})</span></label>
      <input id="tempo" name="tempo" type="number" inputmode="numeric"
