@@ -30,6 +30,10 @@
   </a>
 {% endif %}
     {% if composition.id is not none and not preview %}
+      <a class="btn btn-small"
+         href="{{ url_for('compositions.export_pdf', composition_id=composition.id) }}">
+        Export PDF
+      </a>
       <form id="delete-piece-form" method="post"
             action="{{ url_for('compositions.delete_composition', composition_id=composition.id) }}"
             onsubmit="return confirm('Delete this piece and all its notes? This cannot be undone.');">

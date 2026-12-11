@@ -16,3 +16,7 @@ psycopg[binary]==3.3.9
 
 # production server
 gunicorn==27.0.1
+
+# Vector PDF export
+reportlab==4.4.9
+svglib==2.0.1
