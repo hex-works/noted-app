@@ -83,9 +83,36 @@ def test_library_query_works_after_upgrade(old_db_app):
 
     app, _ = old_db_app
     app.test_cli_runner().invoke(args=["upgrade-library-db"])
+    app.test_cli_runner().invoke(args=["upgrade-clef-db"])
 
     with app.app_context():
         pieces = db.session.execute(
             db.select(Composition).order_by(Composition.updated_at.desc())
         ).scalars().all()
     assert [p.title for p in pieces] == ["Made before #26"]
+
+def test_upgrade_clef_db_preserves_existing_compositions(old_db_app):
+    """Adding clef preserves old pieces and is safe to run twice."""
+    from models import db
+    from sqlalchemy import inspect, text
+
+    app, _ = old_db_app
+    runner = app.test_cli_runner()
+
+    first = runner.invoke(args=["upgrade-clef-db"])
+    assert first.exit_code == 0
+
+    second = runner.invoke(args=["upgrade-clef-db"])
+    assert second.exit_code == 0
+    assert "already exists" in second.output
+
+    with app.app_context():
+        columns = inspect(db.engine).get_columns("compositions")
+        assert "clef" in [column["name"] for column in columns]
+
+        with db.engine.connect() as connection:
+            rows = connection.execute(
+                text("SELECT title, clef FROM compositions")
+            ).all()
+
+        assert ("Made before #26", "treble") in rows

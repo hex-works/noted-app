@@ -139,7 +139,17 @@
         {% endfor %}
       </fieldset>
 
-      <p class="range-hint">Treble clef range: {{ range_low[0] }}{{ range_low[1] }} to {{ range_high[0] }}{{ range_high[1] }}. Pitches outside it are greyed out. <strong>Key</strong> follows the key signature; ♮ cancels it.</p>
+      
+<
+<p class="range-hint">{{ (composition.clef or "treble")|capitalize }} clef range: {{ range_low[0] }}{{ range_low[1] }} to {{ range_high[0] }}{{ range_high[1] }}. Pitches outside it are greyed out. <strong>Key</strong> follows the key signature; ♮ cancels it.</p>
+
+  {{ (composition.clef or "treble")|capitalize }} clef range:
+  {{ range_low[0] }}{{ range_low[1] }} to
+  {{ range_high[0] }}{{ range_high[1] }}.
+  Pitches outside it are greyed out.
+  <strong>Key</strong> follows the key signature; ♮ cancels it.
+</p>
+
 
       <div class="note-form-actions">
         <label class="rest-toggle">

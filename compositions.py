@@ -18,11 +18,19 @@ DURATIONS = [
     ("eighth", "Eighth"),
     ("16th", "Sixteenth"),
 ]
-# Treble-clef range (US-04): lowest and highest note the palette offers.
-# The palette greys out pitches outside it; the add-note route (NTT-41/42)
-# still validates on the server.
-RANGE_LOW = ("A", 3)
-RANGE_HIGH = ("C", 6)
+
+# Allowed note ranges for each clef (US-15-T5).
+# Approximately two ledger lines beyond each staff.
+CLEF_RANGES = {
+    "treble": (("A", 3), ("C", 6)),
+    "bass": (("C", 2), ("E", 4)),
+    "alto": (("B", 2), ("D", 5)),
+    "tenor": (("G", 2), ("B", 4)),
+}
+
+# Preserve the original treble range as the default.
+RANGE_LOW, RANGE_HIGH = CLEF_RANGES["treble"]
+
 
 # Accidental choices in the palette: (value saved on the Note, button text, label).
 # "" means "no accidental": the note follows the key signature (F in G major is F-sharp).
@@ -68,8 +76,8 @@ def midi_number(pitch, octave, accidental=""):
     return (octave + 1) * 12 + LETTER_SEMITONES[pitch] + ACCIDENTAL_SEMITONES[accidental]
 
 
-def note_range_error(pitch, octave, accidental, key_signature):
-    """Error message if the note is outside the treble-clef range (A3 to C6), else None.
+def note_range_error(pitch, octave, accidental, key_signature, clef_name="treble"):
+    """Error message if the note is outside the specified clef range, else None.
 
     Checks the note it actually becomes, so the key signature counts:
     A3 in E-flat major is A-flat 3, which is below the range.
@@ -88,15 +96,25 @@ def note_range_error(pitch, octave, accidental, key_signature):
 
     acc = effective_accidental(pitch, accidental or "", key_signature)
     note = midi_number(pitch, octave, acc)
-    low = midi_number(*RANGE_LOW)
-    high = midi_number(*RANGE_HIGH)
+    
+    # Choose the allowed range based on the composition's clef.
+    if clef_name not in CLEF_RANGES:
+        clef_name = "treble"
+
+    range_low, range_high = CLEF_RANGES[clef_name]
+
+    low = midi_number(*range_low)
+    high = midi_number(*range_high)
+
     if low <= note <= high:
         return None
 
     name = f"{pitch}{ACCIDENTAL_SYMBOLS[acc]}{octave}"
-    span = f"{RANGE_LOW[0]}{RANGE_LOW[1]} to {RANGE_HIGH[0]}{RANGE_HIGH[1]}"
+    span = f"{range_low[0]}{range_low[1]} to {range_high[0]}{range_high[1]}"
     where = "below" if note < low else "above"
-    return f"{name} is {where} the treble-clef range ({span})."
+
+    return f"{name} is {where} the {clef_name}-clef range ({span})."
+
 
 KEY_SIGNATURES = [
     ("C major", "C major"),
@@ -131,12 +149,16 @@ NEW_FORM_DEFAULTS = {
 def validate_new_composition(form):
     """Check the new-composition form. Returns (values, errors)."""
     values = {
+        "clef": form.get("clef", "treble"),
         "title": (form.get("title") or "").strip(),
         "key_signature": form.get("key_signature") or "",
         "time_signature": form.get("time_signature") or "",
         "tempo": (form.get("tempo") or "").strip(),
-    }
+           }
     errors = {}
+
+    if values["clef"] not in {"treble", "bass", "alto", "tenor"}:
+        errors["clef"] = "Please choose a valid clef."
 
     if not values["title"]:
         errors["title"] = "Please give your piece a title."
@@ -170,7 +192,7 @@ def render_new_form(values=None, errors=None, status=200):
     """Render the new-composition form."""
     return render_template(
         "compositions/new.html",
-        values={**NEW_FORM_DEFAULTS, **(values or {})},
+        values={**NEW_FORM_DEFAULTS,"clef": "treble", **(values or {})},
         errors=errors or {},
         key_signatures=KEY_SIGNATURES,
         time_signatures=TIME_SIGNATURES,
@@ -190,6 +212,7 @@ def new():
             return render_new_form(values, errors, status=400)
 
         composition = Composition(
+            clef=values["clef"],
             title=values["title"],
             key_signature=values["key_signature"],
             time_signature=values["time_signature"],
@@ -229,6 +252,7 @@ def settings(composition_id):
             composition.title = values["title"]
             composition.key_signature = values["key_signature"]
             composition.time_signature = values["time_signature"]
+            composition.clef = values["clef"]
             composition.tempo = values["tempo"]
 
             
@@ -248,6 +272,7 @@ def settings(composition_id):
     else:
         # Fill the form with the existing piece details
         values = {
+            "clef": composition.clef,
             "title": composition.title,
             "key_signature": composition.key_signature,
             "time_signature": composition.time_signature,
@@ -394,24 +419,33 @@ def update_note_url(composition, note):
     except BuildError:
         return None
 
-
 def render_editor(composition, preview=False, selected_note=None, palette_override=None):
+    clef_name = getattr(composition, "clef", "treble") or "treble"
+
+    range_low, range_high = CLEF_RANGES.get(
+        clef_name, CLEF_RANGES["treble"]
+    )
+
+    available_octaves = list(
+        range(range_low[1], range_high[1] + 1)
+    )
+
     return render_template(
         "compositions/editor.html",
         composition=composition,
         selected_note=selected_note,
-        palette=palette_override 
-        if palette_override is not None 
+        palette=palette_override
+        if palette_override is not None
         else palette_values(selected_note, getattr(composition, "key_signature", None)),
         update_note_url=None if preview else update_note_url(composition, selected_note),
         staff_svg=staff_svg_for(composition),
         pitches=PITCHES,
-        octaves=OCTAVES,
+        octaves=available_octaves,
         durations=DURATIONS,
         accidentals=ACCIDENTALS,
         key_acc=key_accidentals(getattr(composition, "key_signature", None)),
-        range_low=RANGE_LOW,
-        range_high=RANGE_HIGH,
+        range_low=range_low,
+        range_high=range_high,
         add_note_url=None if preview else add_note_url(composition),
         preview=preview,
     )
@@ -441,9 +475,11 @@ def add_note(composition_id):
         if not pitch:
             error = "Choose a pitch from A to G."
         else:
-            error = note_range_error(
-                pitch, octave, accidental, composition.key_signature
-            )
+           error = note_range_error(
+    pitch, octave, accidental,
+    composition.key_signature,
+    composition.clef
+)
 
     if error:
         flash(error, "error")
@@ -495,8 +531,10 @@ def update_note(composition_id, note_id):
             error = "Choose a pitch from A to G."
         else:
             error = note_range_error(
-                pitch, octave, accidental, composition.key_signature
-            )
+    pitch, octave, accidental,
+    composition.key_signature,
+    composition.clef
+)
 
     if error:
         flash(error, "error")
