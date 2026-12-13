@@ -93,7 +93,7 @@ def test_valid_form_is_cleaned():
     values, errors = validate_new_composition(VALID)
     assert errors == {}
     assert values == {"title": "Morning Melody", "key_signature": "Bb major",
-                      "time_signature": "3/4", "tempo": 120}
+                      "time_signature": "3/4", "tempo": 120, "clef": "treble",}
 
 
 @pytest.mark.parametrize("field, bad", [

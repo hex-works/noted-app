@@ -91,7 +91,7 @@ def test_all_settings_are_prefilled_without_changing_data(
     assert response.status_code == 200
     page = SettingsHTML(response.get_data(as_text=True))
     assert page.inputs == {"title": "Original settings", "tempo": "96"}
-    assert page.selected_keys == ["Bb major"]
+    assert page.selected_keys == ["Bb major", "treble"]
     assert page.checked_times == ["6/8"]
     assert snapshot(piece_id) == before
 

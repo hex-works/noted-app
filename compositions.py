@@ -131,12 +131,16 @@ NEW_FORM_DEFAULTS = {
 def validate_new_composition(form):
     """Check the new-composition form. Returns (values, errors)."""
     values = {
+        "clef": form.get("clef", "treble"),
         "title": (form.get("title") or "").strip(),
         "key_signature": form.get("key_signature") or "",
         "time_signature": form.get("time_signature") or "",
         "tempo": (form.get("tempo") or "").strip(),
-    }
+           }
     errors = {}
+
+    if values["clef"] not in {"treble", "bass", "alto", "tenor"}:
+        errors["clef"] = "Please choose a valid clef."
 
     if not values["title"]:
         errors["title"] = "Please give your piece a title."
@@ -170,7 +174,7 @@ def render_new_form(values=None, errors=None, status=200):
     """Render the new-composition form."""
     return render_template(
         "compositions/new.html",
-        values={**NEW_FORM_DEFAULTS, **(values or {})},
+        values={**NEW_FORM_DEFAULTS,"clef": "treble", **(values or {})},
         errors=errors or {},
         key_signatures=KEY_SIGNATURES,
         time_signatures=TIME_SIGNATURES,
@@ -190,6 +194,7 @@ def new():
             return render_new_form(values, errors, status=400)
 
         composition = Composition(
+            clef=values["clef"],
             title=values["title"],
             key_signature=values["key_signature"],
             time_signature=values["time_signature"],
@@ -229,6 +234,7 @@ def settings(composition_id):
             composition.title = values["title"]
             composition.key_signature = values["key_signature"]
             composition.time_signature = values["time_signature"]
+            composition.clef = values["clef"]
             composition.tempo = values["tempo"]
 
             
@@ -248,6 +254,7 @@ def settings(composition_id):
     else:
         # Fill the form with the existing piece details
         values = {
+            "clef": composition.clef,
             "title": composition.title,
             "key_signature": composition.key_signature,
             "time_signature": composition.time_signature,
