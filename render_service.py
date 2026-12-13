@@ -2,7 +2,7 @@ import os
 import xml.etree.ElementTree as ET
 import verovio
 
-from music21 import clef, stream
+from music21 import stream
 from music21.musicxml.m21ToXml import GeneralObjectExporter
 from music_stream import composition_to_stream
 
@@ -77,8 +77,6 @@ def composition_to_svg(composition):
     if not list(melody.notesAndRests):
         return ""
 
-    # Step 2: Add a treble clef
-    melody.insert(0, clef.TrebleClef())
 
     # Steps 3-5: MusicXML -> Verovio -> SVG
     return render_stream(melody)
@@ -91,7 +89,6 @@ def empty_staff_svg(composition):
     in one empty bar, so a new piece already looks like sheet music.
     """
     settings = composition_to_stream(composition)  # no notes: only key, time and tempo
-    settings.insert(0, clef.TrebleClef())
 
     # Put the settings in one bar. A bare stream with no notes has nothing to export.
     bar = stream.Measure(number=1)
