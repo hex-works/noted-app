@@ -531,10 +531,10 @@ def update_note(composition_id, note_id):
             error = "Choose a pitch from A to G."
         else:
             error = note_range_error(
-    pitch, octave, accidental,
-    composition.key_signature,
-    composition.clef
-)
+                pitch, octave, accidental,
+                composition.key_signature,
+                composition.clef
+          )
 
     if error:
         flash(error, "error")
