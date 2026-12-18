@@ -107,7 +107,6 @@ def empty_measure(settings):
 def composition_pdf_pages(composition):
     """Render every page of a composition for PDF export."""
     music = composition_to_stream(composition)
-    music.insert(0, clef.TrebleClef())
     if not list(music.notesAndRests):
         music = empty_measure(music)
     toolkit, note_lookup = load_score(music, {"adjustPageHeight": True})
